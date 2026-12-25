@@ -9,7 +9,7 @@
   if (new URLSearchParams(location.search).get("embed") === "1") return;
   const CAM = "/tools/cam/?cad=1";
   // The same keys as in the CAM page, held with Alt because plain letters type commands here.
-  const KEYS = /^(Key[A-Z]|Digit[1-9]|Enter|NumpadEnter|Slash)$/;
+  const KEYS = /^(Key[A-Z]|Digit[0-9]|Enter|NumpadEnter|Slash|Comma|Period|Semicolon|Quote|BracketLeft|BracketRight)$/;
   const css = document.createElement("style");
   css.textContent = `
 #sw-cam-btn{position:fixed;left:604px;top:4px;z-index:20;height:23px;padding:0 14px;border:0;border-bottom:2px solid #e07a2c;border-radius:3px 3px 0 0;background:#3a2c22;color:#ffb27a;font:600 13px system-ui,sans-serif;cursor:pointer}
