@@ -6293,7 +6293,7 @@ fn start_page_content<'a>(
     let show_recent = shown.recent;
     // With Recent Documents in the middle, the left column is as narrow as
     // the Supporters column (#4919), so the headline steps down to fit it.
-    let headline = text("스타웍스 2D CAD") // starworks
+    let headline = text("스타캐드 크래프트 2D CAD") // starworks
         .size(if show_recent && shown.recent_centre {
             crate::ui::style::start_metrics::HEADLINE * 0.75
         } else {
@@ -6567,7 +6567,8 @@ fn start_page_content<'a>(
     .spacing(0)
     .width(Fill)
     .height(Fill);
-    drop((reddit_btn, sponsors)); // starworks
+    let _: Element<'_, Message> = reddit_btn.into(); // starworks: not shown
+    let _: Element<'_, Message> = sponsors.into(); // starworks: not shown
 
     // Collapse side panels one at a time as width shrinks: Tutorials first,
     // then Discussions, Supporters, and Recent Documents last. Without room

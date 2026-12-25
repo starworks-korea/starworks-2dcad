@@ -1,4 +1,4 @@
-# 스타웍스 2D CAD
+# 스타캐드 크래프트 2D CAD (스타웍스)
 
 크롬에서 설치 없이 DWG·DXF 도면을 열고, 명령어로 그리고, 저장하는 2D CAD입니다.
 [홈페이지](https://starworks-korea.github.io/) **툴 › 2D CAD** 에서 엽니다. 직접 주소: https://starworks-korea.github.io/starworks-2dcad/
