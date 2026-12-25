@@ -18,7 +18,12 @@ git -C "$tmp/src" archive HEAD | tar x -C "$tmp/up"
 rm -rf "$tmp/up/.github"
 git -C "$tmp/up" add -A -f
 git -C "$tmp/up" commit -qm "Open CAD Studio $tag 원본 ($sha, .github 제외)"
-if ! git merge -q --no-commit --no-ff upstream; then
+git merge -q --no-commit --no-ff upstream || true
+# 우리가 통째로 바꾼 파일은 늘 우리 것을 둡니다. 원본 설명서는 docs/README-upstream.md 로 옮깁니다.
+for f in README.md web/videos.json web/discussions.json; do git checkout -q HEAD -- "$f"; done
+git show upstream:README.md > docs/README-upstream.md
+git add docs/README-upstream.md
+if [ -n "$(git diff --name-only --diff-filter=U)" ]; then
   git diff --name-only --diff-filter=U
   echo "CONFLICT $tag"; exit 2
 fi

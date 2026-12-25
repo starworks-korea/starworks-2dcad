@@ -6271,6 +6271,7 @@ pub(super) struct StartPanels {
     pub discussions: bool,
 }
 
+mod starworks_start;
 fn start_page_content<'a>(
     patrons: &'a [(String, i64)],
     videos: &'a [crate::videos::VideoEntry],
@@ -6290,10 +6291,19 @@ fn start_page_content<'a>(
     templates: Option<&'a [std::path::PathBuf]>,
     shown: StartPanels,
 ) -> Element<'a, Message> {
+    // starworks: the web build has its own start page (starworks_start.rs)
+    if cfg!(target_arch = "wasm32") {
+        return starworks_start::page((!recents.is_empty()).then(|| {
+            recent_files_panel(
+                recents, pinned, thumbs, recent_limit, recent_limit_input, recent_view,
+                iced::Length::Fixed(280.0),
+            )
+        }));
+    }
     let show_recent = shown.recent;
     // With Recent Documents in the middle, the left column is as narrow as
     // the Supporters column (#4919), so the headline steps down to fit it.
-    let headline = text("스타캐드 크래프트 2D CAD") // starworks
+    let headline = text("Open CAD Studio")
         .size(if show_recent && shown.recent_centre {
             crate::ui::style::start_metrics::HEADLINE * 0.75
         } else {
@@ -6435,23 +6445,21 @@ fn start_page_content<'a>(
             }
         },
         outline_btn(crate::tr!("start", "open-file"), Message::FileOpen(FileOpenMsg::OpenFile)).into(),
+        donate_btn.into(),
     ], 48.0);
-    drop(donate_btn); // starworks: no donation call on the start page
 
     #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
     let mut secondary_items: Vec<Element<'a, Message>> = vec![
         outline_btn(
             crate::tr!("start", "send-feedback"),
-            // starworks: our own issue list, not the upstream project's
-            Message::FileOpen(FileOpenMsg::OpenUrl(
-                "https://github.com/starworks-korea/starworks-2dcad/issues".to_string(),
-            )),
+            Message::Ribbon(RibbonMsg::ToolClick {
+                tool_id: "REPORT".to_string(),
+                event: crate::modules::ModuleEvent::Command("REPORT".to_string()),
+            }),
         )
         .into(),
         outline_btn(crate::tr!("action", "options"), Message::Options(OptionsMsg::Open)).into(),
     ];
-    // starworks: the web build has no plugin marketplace
-    #[cfg(not(target_arch = "wasm32"))]
     secondary_items
         .push(outline_btn(crate::tr!("action", "plugins"), Message::Plugin(PluginMsg::ManagerOpen)).into());
     // The web build is already in the browser, so only the desktop offers a
@@ -6473,10 +6481,10 @@ fn start_page_content<'a>(
     }
     #[cfg(target_arch = "wasm32")]
     secondary_items.push(
-        button(label_text("소스 · 라이선스 (GPL-3.0)".to_string())) // starworks
+        button(label_text(crate::t!("OCS Desktop").to_string()))
             .width(fill)
             .on_press(Message::FileOpen(FileOpenMsg::OpenUrl(
-                "https://github.com/starworks-korea/starworks-2dcad".to_string(),
+                "https://github.com/HakanSeven12/OpenCADStudio/releases/latest".to_string(),
             )))
             .padding(crate::ui::style::start_metrics::ACTION_PAD)
             .style(|theme: &Theme, status| start_action_shape(button::primary(theme, status)))
@@ -6558,17 +6566,16 @@ fn start_page_content<'a>(
         Space::new().height(iced::Length::Fixed(crate::ui::style::start_metrics::GAP_L)),
         container(secondary_row).center_x(Fill),
         Space::new().height(iced::Length::Fixed(crate::ui::style::start_metrics::GAP_L)),
-        text("원본: Open CAD Studio (HakanSeven12)")
-            .size(crate::ui::style::start_metrics::ACTION_TEXT)
-            .width(Fill)
-            .align_x(iced::alignment::Horizontal::Center),
+        container(reddit_btn)
+            .center_x(Fill)
+            .padding([0.0, if stacked { 16.0 } else { 0.0 }]),
+        Space::new().height(iced::Length::Fixed(20.0)),
+        sponsors,
         Space::new().height(iced::Length::Fixed(52.0)),
     ]
     .spacing(0)
     .width(Fill)
     .height(Fill);
-    let _: Element<'_, Message> = reddit_btn.into(); // starworks: not shown
-    let _: Element<'_, Message> = sponsors.into(); // starworks: not shown
 
     // Collapse side panels one at a time as width shrinks: Tutorials first,
     // then Discussions, Supporters, and Recent Documents last. Without room
@@ -6591,7 +6598,7 @@ fn start_page_content<'a>(
     let recent_min_w = if centre { panel_w * 2.0 } else { panel_w };
     let panel_widths = [recent_min_w, panel_w, panel_w, panel_w];
     // A panel hidden in Options takes no room.
-    let mut panel_visible = [show_recent, shown.tutorials, shown.discussions, false]; // starworks: no supporters panel
+    let mut panel_visible = [show_recent, shown.tutorials, shown.discussions, true];
     let required_width = |visible: &[bool; 4]| {
         let visible_panels = visible.iter().filter(|&&shown| shown).count();
         welcome_wide_min
@@ -7036,7 +7043,12 @@ fn start_page_content<'a>(
                 .chain([
                     tab_btn(crate::tr!("start", "welcome"), super::StartSection::Welcome).into(),
                 ])
-                .chain(discussions_tab), // starworks: no supporters tab
+                .chain(discussions_tab)
+                .chain([tab_btn(
+                    crate::tr!("start", "supporters"),
+                    super::StartSection::Supporters,
+                )
+                .into()]),
         )
         .spacing(crate::ui::style::start_metrics::GAP)
         .align_y(iced::Center)
