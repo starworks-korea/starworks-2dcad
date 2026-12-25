@@ -11,6 +11,8 @@ const base = '/starworks-2dcad/';
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.svg': 'image/svg+xml' };
 const server = http.createServer((q, r) => {
   const url = decodeURIComponent(q.url.split('?')[0]);
+  // 홈페이지에 있는 AI 연결 파일 자리. 받은 함수를 시험에서 직접 부릅니다.
+  if (url === '/tools/starcad-mcp/swlink.js') return r.writeHead(200, { 'content-type': 'text/javascript' }).end('window.SWLink = { serve: (app, run) => { window.aiTool = run; } };');
   const file = path.join(root, url.slice(base.length) || 'index.html');
   if (!url.startsWith(base) || !file.startsWith(root) || !fs.existsSync(file)) return r.writeHead(404).end();
   r.writeHead(200, { 'content-type': types[path.extname(file)] ?? 'application/octet-stream' });
@@ -99,6 +101,10 @@ await page.waitForTimeout(1500);
 test('새 도면 단위 mm', /\$INSUNITS\r?\n\s*70\r?\n\s*4\r?\n/.test(dxf.toString('latin1')));
 const again = opened.ok ? count(entities(await save('dwg'))) : {};
 test('DXF 저장 → 다시 열기', JSON.stringify(again) === JSON.stringify(c), JSON.stringify(again));
+const ai = await page.evaluate(async () => {
+  try { const r = await window.aiTool('draft_run', { commands: ['CIRCLE 300,300 12.5'] }); return { text: r.text, read: (await window.aiTool('draft_read', {})).text }; } catch (e) { return { error: String(e) }; }
+});
+test('AI 연결: 명령으로 그리고 읽기', !ai.error && /12\.5/.test(ai.read ?? ''), ai.error ?? '');
 test('외부 접속 없음', outside.size === 0, [...outside].slice(0, 5).join(' '));
 test('빠진 파일 없음', missing.size === 0, [...missing].join(' '));
 test('실행 오류 없음', crashes.length === 0, crashes.slice(0, 3).join(' | '));

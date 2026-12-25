@@ -4,7 +4,8 @@
 // The two programs only exchange messages: this file sends the drawing as a DXF
 // copy and the handles that are selected, and opens drawings the CAM page hands
 // back. Messages: starcad-cam-{draw,select,none,key,mode,error} go to the CAM page;
-// starcad-cam-{ready,load,mode} come from it.
+// starcad-cam-{ready,load,mode,sync} come from it (sync is answered with synced
+// once the current drawing has been sent).
 (() => {
   if (new URLSearchParams(location.search).get("embed") === "1") return;
   const CAM = "/tools/cam/?cad=1";
@@ -83,7 +84,10 @@
   const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
   const bytes = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 
-  async function look() {
+  // 한 번에 하나씩 본다
+  let turn = Promise.resolve();
+  const look = () => (turn = turn.then(lookNow, lookNow));
+  async function lookNow() {
     const s = await ask({ op: "state" });
     const doc = s.documents?.find((d) => d.id === s.document_id);
     if (!doc) return;
@@ -127,6 +131,11 @@
       ready = true; sent = "";
       post({ type: "starcad-cam-mode", mode });
       for (const code of waiting.splice(0)) post({ type: "starcad-cam-key", code });
+    } else if (m?.type === "starcad-cam-sync") {
+      pause = 0;
+      let text = "";
+      try { await turn.catch(() => {}); pause = 0; await look(); const s = await ask({ op: "state" }); if (s.command || s.modal) text = "busy"; } catch (x) { text = String(x); }
+      post({ type: "starcad-cam-synced", id: m.id, text });
     } else if (m?.type === "starcad-cam-mode" && ["cad", "cam", "split"].includes(m.mode)) show(m.mode);
     else if (m?.type === "starcad-cam-load") {
       const u = new Uint8Array(m.bytes);
@@ -152,5 +161,7 @@
   button.addEventListener("click", () => show("cam"));
   window.addEventListener("resize", () => { if (mode === "split") innerWidth <= 900 ? show("cam") : setWidth(width); });
   window.ocsControl.ready.then(() => document.body.append(button));
-  if (new URLSearchParams(location.search).get("cam") === "1") window.ocsControl.ready.then(() => show("cam"));
+  const first = { 1: "cam", cam: "cam", split: "split" }[new URLSearchParams(location.search).get("cam")];
+  if (first) window.ocsControl.ready.then(() => show(first));
+  window.starworksCam = { show, get mode() { return mode; } };
 })();
