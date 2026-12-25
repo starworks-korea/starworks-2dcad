@@ -53,3 +53,6 @@ docs/plugin-template-v2/Cargo.lock
 /benches/local_measurements/*
 !/benches/local_measurements/README.md
 android/runtime_libs
+
+starworks/node_modules/
+check-*.png

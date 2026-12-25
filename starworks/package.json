@@ -1,0 +1,9 @@
+{
+  "name": "starworks-2dcad-check",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@mlightcad/libredwg-web": "0.10.0",
+    "playwright": "1.63.0"
+  }
+}

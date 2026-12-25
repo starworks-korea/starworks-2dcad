@@ -1,0 +1,118 @@
+name: 2D CAD 업데이트와 게시
+
+# 매주 월요일 15:30(한국): 원본 새 버전 병합 → 빌드 → 시험 → 통과하면 push 와 게시.
+# main 에 우리 수정이 올라와도 빌드·시험·게시합니다. 실패하면 지금 게시된 판이 그대로 남습니다.
+on:
+  schedule:
+    - cron: "30 6 * * 1"
+  push:
+    branches: [main]
+    paths-ignore: ["*.md", "docs/**"]
+  workflow_dispatch:
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    permissions:
+      contents: write
+      issues: write
+    outputs:
+      publish: ${{ steps.update.outputs.publish }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: 원본 새 버전 병합
+        id: update
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ "$EVENT" = push ]; then echo "publish=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          starworks/update.sh | tee update.log
+          if tail -1 update.log | grep -q '^UPTODATE' && [ "$EVENT" = schedule ]; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+          rm -f update.log
+        shell: bash
+
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        if: steps.update.outputs.publish == 'true'
+        with:
+          toolchain: stable
+          targets: wasm32-unknown-unknown
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        if: steps.update.outputs.publish == 'true'
+
+      - name: wasm-bindgen 버전
+        id: wb
+        if: steps.update.outputs.publish == 'true'
+        run: echo "version=$(sed -n '/name = "wasm-bindgen"/{n;s/version = "\(.*\)"/\1/p;q;}' Cargo.lock)" >> "$GITHUB_OUTPUT"
+
+      - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2
+        if: steps.update.outputs.publish == 'true'
+        with:
+          tool: trunk,wasm-bindgen@${{ steps.wb.outputs.version }}
+
+      - name: 빌드
+        if: steps.update.outputs.publish == 'true'
+        run: starworks/build.sh
+
+      - name: 시험
+        if: steps.update.outputs.publish == 'true'
+        run: |
+          (cd starworks && npm ci --silent && npx playwright install --with-deps chromium-headless-shell)
+          node starworks/check.mjs dist/site
+
+      - name: 시험 화면 보관
+        if: always() && steps.update.outputs.publish == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: check-screens
+          path: check-*.png
+          if-no-files-found: ignore
+
+      - name: 병합 결과 올리기
+        if: steps.update.outputs.publish == 'true' && github.event_name != 'push'
+        run: git push origin main upstream
+
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
+        if: steps.update.outputs.publish == 'true'
+        with:
+          path: dist/site
+
+      - name: 실패 알림
+        if: failure() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "주간 업데이트 실패 $(date +%F)" \
+            --body "원본 병합·빌드·시험 중 하나가 실패해 게시하지 않았습니다. 지금 게시된 판은 그대로입니다. $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
