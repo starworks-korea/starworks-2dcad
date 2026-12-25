@@ -1,7 +1,7 @@
 {
-  "name": "Open CAD Studio",
-  "short_name": "OCS",
-  "description": "A free CAD editor for DWG and DXF drawings.",
+  "name": "스타웍스 2D CAD",
+  "short_name": "2D CAD",
+  "description": "DWG·DXF 도면을 그리고 고치는 웹 2D CAD",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

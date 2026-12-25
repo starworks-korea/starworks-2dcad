@@ -18,7 +18,9 @@ impl OpenCADStudio {
         // web host opted in at boot) while control is enabled, the donation
         // prompt is suppressed — a modal would block every automated
         // operation until a client closed it by hand.
-        if self.prefs.donation_prompt_version != env!("OCS_APP_VERSION")
+        // starworks: never on the web build
+        if cfg!(not(target_arch = "wasm32"))
+            && self.prefs.donation_prompt_version != env!("OCS_APP_VERSION")
             && !(self.control.enabled && self.control.automation_seen)
         {
             self.pending.pending_startup_modals

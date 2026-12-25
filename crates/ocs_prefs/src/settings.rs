@@ -1213,8 +1213,8 @@ impl Default for UserSettings {
             app_menu_recent: true,
             start_recent: true,
             start_recent_centre: false,
-            start_tutorials: true,
-            start_discussions: true,
+            start_tutorials: false, // starworks
+            start_discussions: false, // starworks
             font_source_url: String::new(),
             qnew_template: String::new(),
             transmittal_layout: crate::io::transmit::TransmittalLayout::Structured,

@@ -289,7 +289,11 @@ pub struct CustomPanel {
 impl Default for RibbonLayout {
     fn default() -> Self {
         Self {
-            hidden_tabs: BTreeSet::new(),
+            // starworks: a 2D program; the ribbon menu turns these back on
+            hidden_tabs: ["model", "mesh", "surface", "civil"]
+                .into_iter()
+                .map(String::from)
+                .collect(),
             hidden_panels: BTreeSet::new(),
             panel_order: BTreeMap::new(),
             show_panel_titles: true,
