@@ -998,6 +998,13 @@ impl DocumentTab {
     pub(super) fn new_drawing(n: usize) -> Self {
         let mut scene = Box::new(Scene::new());
         scene.populate_new_drawing_defaults();
+        // starworks: drawings started on the web are in millimetres, not metres
+        #[cfg(target_arch = "wasm32")]
+        {
+            let metre = scene.session.document.header.insertion_units;
+            scene.session.document.header.insertion_units = 4;
+            scene.insertion_units_changed(metre);
+        }
         Self {
             id: NEXT_DOCUMENT_TAB_ID.fetch_add(1, Ordering::Relaxed),
             scene,

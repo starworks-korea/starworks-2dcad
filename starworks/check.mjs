@@ -86,9 +86,17 @@ test('원 반지름 30', Math.abs(radius - 30) < 1e-9, String(radius));
 const text = drawn.find((e) => e.type === 'TEXT')?.text;
 test('한글 입력', (text?.text ?? text) === '한글치수 A1', String(text?.text ?? text));
 
+const dirty = async () => (await ask({ op: 'state' })).documents.find((d) => !d.start)?.dirty;
+await enter('L', '0,-50', '50,-50', '');
+const copy = await ask({ op: 'save', name: 't.dxf', target_format: 'dxf', target_version: 'AC1032', keep_dirty: true, document_id: await docId() });
+test('CAM 으로 보내도 저장 안 한 표시 유지', copy.ok && await dirty() === true, String(await dirty()));
+await enter('U');
+test('CAM 단추', await page.locator('#sw-cam-btn').isVisible());
+
 const dxf = await save('dxf');
 const opened = await ask({ op: 'open', name: 'again.dxf', data_base64: dxf.toString('base64') });
 await page.waitForTimeout(1500);
+test('새 도면 단위 mm', /\$INSUNITS\r?\n\s*70\r?\n\s*4\r?\n/.test(dxf.toString('latin1')));
 const again = opened.ok ? count(entities(await save('dwg'))) : {};
 test('DXF 저장 → 다시 열기', JSON.stringify(again) === JSON.stringify(c), JSON.stringify(again));
 test('외부 접속 없음', outside.size === 0, [...outside].slice(0, 5).join(' '));

@@ -1361,6 +1361,8 @@ impl OpenCADStudio {
                 // where it failed — the JSON reply alone reaches only the
                 // caller. High-frequency polls are traffic, not activity.
                 let op = envelope.request["op"].as_str().unwrap_or("").to_owned();
+                // starworks: copies read by the CAM panel after every edit
+                let quiet = envelope.request["keep_dirty"] == true;
                 let (response, task) = self.control_request(envelope.request);
                 if !matches!(
                     op.as_str(),
@@ -1371,7 +1373,7 @@ impl OpenCADStudio {
                         let detail = response["error"].as_str().unwrap_or("");
                         self.command_line
                             .push_error(&format!("automation {op}: {code} — {detail}"));
-                    } else if matches!(
+                    } else if !quiet && matches!(
                         response["status"].as_str(),
                         Some("completed" | "cancelled" | "waiting_input")
                     ) && !matches!(

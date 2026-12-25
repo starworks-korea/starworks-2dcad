@@ -1806,7 +1806,10 @@ impl OpenCADStudio {
                 self.tabs[i].scene.sync_native_parametric_graph();
                 let bytes = crate::io::save_to_bytes(&self.tabs[i].scene.session.document, ext, version)
                     .map_err(|error| failure("save_failed", error))?;
-                self.tabs[i].dirty = false;
+                // starworks: the CAM panel reads a copy; the drawing stays unsaved
+                if req["keep_dirty"].as_bool() != Some(true) {
+                    self.tabs[i].dirty = false;
+                }
                 let name = req["name"].as_str().filter(|name| !name.is_empty());
                 let name = name.map_or_else(|| format!("drawing.{ext}"), str::to_string);
                 self.set_control_result(json!({
